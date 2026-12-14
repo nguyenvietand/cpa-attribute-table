@@ -131,15 +131,21 @@ export class CPAAttributeTableControl implements ComponentFramework.StandardCont
         this.notifyOutputChanged?.();
     };
 
+    private normalizeWholeNumber = (value: number | string): number => {
+        const parsed = Number(value);
+        if (!Number.isFinite(parsed) || parsed < 0) return 0;
+        return Math.floor(parsed);
+    };
+
     private handleTotalSampleChange = (nextTotalSample: number | string) => {
-        const val = Number(nextTotalSample);
+        const val = this.normalizeWholeNumber(nextTotalSample);
         if (val === this.totalSampleOutput) return;
         this.totalSampleOutput = val;
         this.notifyOutputChanged?.();
     };
 
     private handleTotalErrorChange = (nextTotalError: number | string) => {
-        const val = Number(nextTotalError);
+        const val = this.normalizeWholeNumber(nextTotalError);
         if (val === this.totalErrorOutput) return;
         this.totalErrorOutput = val;
         this.notifyOutputChanged?.();

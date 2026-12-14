@@ -315,6 +315,21 @@ export default function TableGrid({
     document.body.classList.add("select-none");
   };
 
+  // Preserve in-cell editor layout when clicking row action icons while blurring outside header inputs
+  const handleRowButtonMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const active = document.activeElement;
+    if (
+      (active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement ||
+        active instanceof HTMLSelectElement) &&
+      !active.closest("tbody")
+    ) {
+      active.blur();
+    }
+  };
+
   useEffect(() => {
     if (rows.length > prevRowsLength.current) {
       setTimeout(() => {
@@ -666,10 +681,7 @@ export default function TableGrid({
                                   <button
                                     type="button"
                                     className="w-4 h-4 p-0 flex items-center justify-center cursor-pointer"
-                                    onMouseDown={(e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                    }}
+                                    onMouseDown={handleRowButtonMouseDown}
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       onEditClick(row);
@@ -683,10 +695,7 @@ export default function TableGrid({
                                     <button
                                       type="button"
                                       className="w-4 h-4 p-0 flex items-center justify-center cursor-pointer"
-                                      onMouseDown={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                      }}
+                                      onMouseDown={handleRowButtonMouseDown}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         onEditClick(row);
@@ -698,10 +707,7 @@ export default function TableGrid({
                                     <button
                                       type="button"
                                       className="w-4 h-4 p-0 flex items-center justify-center cursor-pointer"
-                                      onMouseDown={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                      }}
+                                      onMouseDown={handleRowButtonMouseDown}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         onDeleteRow(row.id);

@@ -63,16 +63,37 @@ export function useTableData({
     }));
   }, []);
 
+  const normalizeTotalCount = useCallback((value: number | null | undefined): number | null => {
+    if (value === undefined || value === null || !Number.isFinite(value) || value < 0) {
+      return null;
+    }
+    return Math.floor(value);
+  }, []);
+
+  const resolveInitialCustomTotal = useCallback(
+    (rawTotal: number | null | undefined, defaultTotal: number): number | null => {
+      const normalized = normalizeTotalCount(rawTotal);
+      if (normalized === null || normalized === defaultTotal) {
+        return null;
+      }
+      return normalized;
+    },
+    [normalizeTotalCount],
+  );
+
   // expand/collapse state
   const [isExpanded, setIsExpanded] = useState(true);
 
   // Table rows editable state
   const [rows, setRows] = useState<SampleRow[]>(initialRows);
-  const [customTotalSample, setCustomTotalSample] = useState<number | null>(
-    initialTotalSample ?? null,
+  const [customTotalSample, setCustomTotalSample] = useState<number | null>(() =>
+    resolveInitialCustomTotal(initialTotalSample, initialRows.length),
   );
-  const [customTotalError, setCustomTotalError] = useState<number | null>(
-    initialTotalError ?? null,
+  const [customTotalError, setCustomTotalError] = useState<number | null>(() =>
+    resolveInitialCustomTotal(
+      initialTotalError,
+      initialRows.filter((row) => row.result === "Fail").length,
+    ),
   );
 
   // Active attributes state
@@ -494,6 +515,13 @@ export function useTableData({
     setRows(initialRows);
     setAttributes(normalizeAttributeLayout(initialAttributes));
     setColumnHeaders(initialColumnHeaders);
+    setCustomTotalSample(resolveInitialCustomTotal(initialTotalSample, initialRows.length));
+    setCustomTotalError(
+      resolveInitialCustomTotal(
+        initialTotalError,
+        initialRows.filter((row) => row.result === "Fail").length,
+      ),
+    );
     if (callback) {
       callback();
     }
@@ -675,20 +703,60 @@ export function useTableData({
     setRows(initialRows);
     setAttributes(normalizeAttributeLayout(initialAttributes));
     setColumnHeaders(initialColumnHeaders);
-    if (initialTotalSample !== undefined && initialTotalSample !== null) {
-      setCustomTotalSample(initialTotalSample);
-    }
-    if (initialTotalError !== undefined && initialTotalError !== null) {
-      setCustomTotalError(initialTotalError);
-    }
-  }, [initialRows, initialAttributes, initialColumnHeaders, initialTotalSample, initialTotalError, normalizeAttributeLayout]);
+    setCustomTotalSample(resolveInitialCustomTotal(initialTotalSample, initialRows.length));
+    setCustomTotalError(
+      resolveInitialCustomTotal(
+        initialTotalError,
+        initialRows.filter((row) => row.result === "Fail").length,
+      ),
+    );
+  }, [
+    initialRows,
+    initialAttributes,
+    initialColumnHeaders,
+    initialTotalSample,
+    initialTotalError,
+    normalizeAttributeLayout,
+    resolveInitialCustomTotal,
+  ]);
 
   useEffect(() => {
     setEvidenceOptions(initialEvidenceOptions);
   }, [initialEvidenceOptions]);
 
-  const totalSamples = customTotalSample ?? rows.length;
+  const defaultTotalSamples = rows.length;
   const defaultTotalErrors = rows.filter((row) => row.result === "Fail").length;
+
+  // Auto-release manual override back to Auto mode whenever table counts match
+  useEffect(() => {
+    if (customTotalSample !== null && customTotalSample === defaultTotalSamples) {
+      setCustomTotalSample(null);
+    }
+  }, [customTotalSample, defaultTotalSamples]);
+
+  useEffect(() => {
+    if (customTotalError !== null && customTotalError === defaultTotalErrors) {
+      setCustomTotalError(null);
+    }
+  }, [customTotalError, defaultTotalErrors]);
+
+  const handleTotalSampleChange = useCallback(
+    (value: number) => {
+      const normalized = normalizeTotalCount(value) ?? 0;
+      setCustomTotalSample(normalized === defaultTotalSamples ? null : normalized);
+    },
+    [normalizeTotalCount, defaultTotalSamples],
+  );
+
+  const handleTotalErrorChange = useCallback(
+    (value: number) => {
+      const normalized = normalizeTotalCount(value) ?? 0;
+      setCustomTotalError(normalized === defaultTotalErrors ? null : normalized);
+    },
+    [normalizeTotalCount, defaultTotalErrors],
+  );
+
+  const totalSamples = customTotalSample ?? defaultTotalSamples;
   const totalErrors = customTotalError ?? defaultTotalErrors;
 
   return {
@@ -706,9 +774,9 @@ export function useTableData({
     editingRow,
     setEditingRow,
     totalSamples,
-    setCustomTotalSample,
+    setCustomTotalSample: handleTotalSampleChange,
     totalErrors,
-    setCustomTotalError,
+    setCustomTotalError: handleTotalErrorChange,
     snackbar,
     setSnackbar,
     activeRowId,
