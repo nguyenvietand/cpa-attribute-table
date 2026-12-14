@@ -82,6 +82,15 @@ function splitEvidenceFiles(value: string | undefined): string[] {
         .filter((item) => item.length > 0);
 }
 
+function parseNonNegativeWholeNumber(value: string | number | undefined): number | null {
+    if (value === undefined || value === null) return null;
+    const trimmed = String(value).trim();
+    if (trimmed === '') return null;
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed) || parsed < 0) return null;
+    return Math.floor(parsed);
+}
+
 function buildInitialState(dataJSONString: string): {
     rows: SampleRow[];
     attributes: Attribute[];
@@ -115,17 +124,8 @@ function buildInitialState(dataJSONString: string): {
         return emptyState;
     }
 
-    const rawTotalSample = parsed.total_sample;
-    const initialTotalSample =
-        rawTotalSample !== undefined && rawTotalSample !== null && String(rawTotalSample).trim() !== ''
-            ? Number(rawTotalSample)
-            : null;
-
-    const rawTotalError = parsed.total_error;
-    const initialTotalError =
-        rawTotalError !== undefined && rawTotalError !== null && String(rawTotalError).trim() !== ''
-            ? Number(rawTotalError)
-            : null;
+    const initialTotalSample = parseNonNegativeWholeNumber(parsed.total_sample);
+    const initialTotalError = parseNonNegativeWholeNumber(parsed.total_error);
 
     const cells = Array.isArray(parsed.cells) ? parsed.cells : [];
     const providedHeaders = Array.isArray(parsed.headers) ? parsed.headers : [];
